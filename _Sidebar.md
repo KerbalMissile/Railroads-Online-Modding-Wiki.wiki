@@ -7,5 +7,5 @@
 
 ### Making Mods
 
-- Basic Information
-- Modding Information
+- [Basic Information](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Making-Mods#basic-information)
+- [Modding Information](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Making-Mods#modding-information)
