@@ -25,3 +25,11 @@ var text = File.ReadAllText(settingsPath);
 const string oldLine = "fBrightness=2.200000";
 const string newLine = "fBrightness=2.000000";
 ```
+- To edit game speed via code you send a simple, well known, game speed command to the game engine (UE5):
+`slomo` with a number (Look at the [source code](https://github.com/KerbalMissile/RRO-Mods-KM/tree/main/TimeWarpMod) for the actual code).
+
+# Best Practices
+
+This section is just about best practices when making mods for RRO
+
+- Please include PROPER logging inside your mod so that if something goes wrong either someone else or you can know exactly what went wrong. Do not just include "MOD NAME Failed"
