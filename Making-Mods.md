@@ -16,6 +16,7 @@ using RROML.Abstractions;
 ```
 - To edit the .ini files in your local appdata through a mod, just use a simple few lines to get the config path and replace the line:
 Finding the file:
+
 `var settingsPath = context.GetUserGameConfigPath("GameUserSettings.ini");`
 
 To edit the file:
