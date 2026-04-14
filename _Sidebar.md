@@ -2,8 +2,8 @@
 
 ### Installing Mods:
 
-- Manual
-- Automatic
+- [Manual](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Installing-Mods#manual-installation)
+- [Automatic](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Installing-Mods#automatic-installation)
 
 ### Making Mods
 
