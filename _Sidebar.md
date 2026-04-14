@@ -1,9 +1,9 @@
-# Installing Mods:
+### Installing Mods:
 
 - Manual
 - Automatic
 
-# Making Mods
+### Making Mods
 
 - Basic Information
 - Modding Information
