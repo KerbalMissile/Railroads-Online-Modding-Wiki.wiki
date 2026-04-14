@@ -1,3 +1,5 @@
+# RRO Modding Wiki Sidebar
+
 ### Installing Mods:
 
 - Manual
