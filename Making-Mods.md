@@ -32,4 +32,10 @@ const string newLine = "fBrightness=2.000000";
 
 This section is just about best practices when making mods for RRO
 
-- Please include PROPER logging inside your mod so that if something goes wrong either someone else or you can know exactly what went wrong. Do not just include "MOD NAME Failed"
+- Please include PROPER logging inside your mod so that if something goes wrong either someone else or you can know exactly what went wrong. Do not just include "MOD NAME Failed." A simple way to do this is:
+```
+catch (Exception exception)
+{
+    context.Logger.Error("MOD_NAME_HERE failed.", exception);
+}
+```
