@@ -2,7 +2,7 @@
 
 # Basic Information
 
-This will be some basic info on what has been found out about modding RRO and how to make mods. This wiki is meant for people who already know enough about C# to make things (mods or anything else unrelated) with minimal assistance.
+This will be some basic info on what has been found out about modding RRO and how to make mods. This wiki is meant for people who already know enough about C# to make things (mods or anything else unrelated) with minimal assistance. You can also ask for help on the modding Discord (linked at the bottom) if needed.
 
 # Modding Information
 
