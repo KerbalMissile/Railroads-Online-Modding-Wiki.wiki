@@ -10,3 +10,18 @@ To find the pages / information, please click the links on the right sidebar.
 **Contributing**
 
 If you find something out about RRO and modding it, please contribute it to this wiki via Pull Requests, or if you do not want to do that or don't know how, just DM me (KerbalMissile) in the modding Discord server.
+
+**Roadmap**
+
+| Phase | Plan | Completion Status|
+|------|--------|--------|
+| Phase: 0 | Basic Game Detection + Mod Loader Boot | Completed |
+| Phase: 1 | Code Mod Inject | Completed With Possible Updates and Fixes |
+| Phase: 1 | .pak Inspection | Completed via UEBridge mod |
+| Phase: 2 | .pak Custom Models & Sounds | In Development |
+| Phase: 2 | Calling Textures From .pak's | Planned + Partially In Development |
+| Phase: 3 | .pak Custom Textures | Planned |
+| Phase: 3 | .pak Custom + Pre-Existing Textures | Planned |
+| Phase: 4 | QoL Improvements & Bug Fixes | Planned |
+| Phase: 5 | .pak Texture Changes | Planned |
+| Phase: 6 | All Main Features Completed & Minor Bug Fixes and Compatibility Support | Planned |
