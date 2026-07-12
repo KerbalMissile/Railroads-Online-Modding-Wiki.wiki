@@ -16,7 +16,7 @@ If you find something out about RRO and modding it, please contribute it to this
 | Phase | Plan | Completion Status|
 |------|--------|--------|
 | Phase: 0 | Basic Game Detection + Mod Loader Boot | Completed |
-| Phase: 1 | Code Mod Inject | Completed With Possible Updates and Fixes |
+| Phase: 1 | Code Injection | Completed With Possible Updates and Fixes |
 | Phase: 1 | .pak Inspection | Completed via UEBridge mod |
 | Phase: 1 | .exe Inspection | Mostly Completed via UEBridge mod |
 | Phase: 2 | .pak Custom Models & Sounds | In Development |
