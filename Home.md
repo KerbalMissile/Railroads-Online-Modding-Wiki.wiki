@@ -7,6 +7,18 @@ game mechanics and anything else.
 
 To find the pages / information, please click the links on the right sidebar.
 
+**Legend:**
+
+This is what all shorthands mean or stand for here. They will be used throughout every mention of RROML and RRO modding regardless of repository or community.
+
+RROML -- Railroads Online Mod Loader
+
+RO / RRO -- Railroads Online
+
+QoL -- Quality of Life
+
+ROMC / RROMC -- Railroads Online Modding Community
+
 **Contributing**
 
 If you find something out about RRO and modding it, please contribute it to this wiki via Pull Requests, or if you do not want to do that or don't know how, just DM me (KerbalMissile) in the modding Discord server.
