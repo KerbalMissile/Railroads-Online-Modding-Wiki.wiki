@@ -21,7 +21,7 @@ ROMC / RROMC -- Railroads Online Modding Community
 
 **Contributing**
 
-If you find something out about RRO and modding it, please contribute it to this wiki via Pull Requests, or if you do not want to do that or don't know how, just DM me (KerbalMissile) in the modding Discord server.
+If you find something out about RRO and modding it, please contribute it to this wiki via Pull Requests, or if you do not want to do that or don't know how, just DM me (KerbalMissile) or ping me in the modding Discord server.
 
 **Roadmap**
 
