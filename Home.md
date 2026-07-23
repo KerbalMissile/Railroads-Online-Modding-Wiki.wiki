@@ -1,5 +1,8 @@
 Welcome to the Railroads Online Modding Wiki!
 
+> [!CAUTION]
+> RROML and mods may cause unexpected bugs or issues in multiplayer. Feel free to report said issues in the RROML GitHub repository Issues section. Please be sure to back up your saves before modding in multiplayer.
+
 **Introduction**
 
 This wiki is meant to teach anyone how to install mods, as well as how to make them. Keep in mind, RRO modding is in its infancy and not much is known on 
