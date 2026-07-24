@@ -12,6 +12,8 @@ This is how you install mods and the mod loader manually, step by step.
 8. Put the Mods folder in the unzipped mod folder, into your Railroads Online folder (it will auto-merge with the existing folder)
 9. Launch the game and everything should work.
 
+[Here](https://github.com/KerbalMissile/RRO-Mods-KM) is a repo with a few mods you can start out with.
+
 # Automatic Installation
 
 This is how you can install the mod loader and mods automatically.
