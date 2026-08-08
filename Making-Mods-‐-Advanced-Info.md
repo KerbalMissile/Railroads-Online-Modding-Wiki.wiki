@@ -1,215 +1,72 @@
-# Basic Information
+# Advanced Modding
 
-This is what's been found out about modding RRO and how to actually make mods. Meant for people who already know C#, this isn't a programming tutorial. Ask on the Discord if you get stuck (link at the bottom).
+For the mods that need to go past config files. Memory reads, engine internals. If you haven't read [Making Mods](Making-Mods) yet, go do that first, this assumes you already know `IRromlMod`/`IModContext`.
 
-This page is the normal-mod stuff, config edits, hotkeys, gameplay tweaks. Memory reading and engine internals got split off into [Making Mods (Advanced)](Making-Mods-Advanced) because it was drowning out everything else. Most people don't need that page.
+Nothing here is required. TimeWarpMod uses two of these functions. UEBridgeMod uses almost all of them. SlightlyBetterVisuals uses none of it.
 
-# Modding Information
+## How RROML gets into the game
 
-- Mods are C#, compiled to a .dll
-- Your main class implements `IRromlMod` from `RROML.Abstractions`. RROML scans your dll for any non-abstract class implementing it and instantiates it. That's the whole discovery mechanism
-- Reference `RROML.Abstractions.dll` to compile, it's tiny, lives in `RROML/RROML` after install
-- Usings you'll basically always want:
+The native half is a DLL literally named `XINPUT1_3.dll`, dropped into `arr/Binaries/Win64`. Windows loads DLLs from a program's own folder before System32, so the game picks up RROML's fake one. Standard proxying trick, nothing exotic.
 
-```
-using System;
-using System.IO;
-using RROML.Abstractions;
-```
+Every real XInput call the game makes gets forwarded to the actual System32 dll after RROML's proxy is done with it, so controller support works exactly like normal and nothing looks different from outside. First XInput call triggers the boot: loads `mscoree.dll`, spins up the CLR via `CLRCreateInstance`/`ICLRRuntimeHost`, calls `RROML.Core.Bootstrap.InitializeForProxy`. Same boot path as everything else, just triggered from native code. Only runs once, guarded flag on the C# side.
 
-## IRromlMod
+Point is, your mod runs inside the actual game process. Not a helper, not a sandbox. That's why the reads below work with zero injection effort on your part, and also why an unhandled exception on your mod's thread can take the whole game down with it. `OnLoad` needs the same try/catch discipline as a loop body.
+
+## Native exports
+
+Small memory-scanning toolkit exported from the same `XINPUT1_3.dll`, on top of the XInput forwarding. Any mod can P/Invoke it. UEBridgeMod is the reference implementation, worth reading its source next to this table.
 
 ```
-public interface IRromlMod
+[DllImport("XINPUT1_3.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi, EntryPoint = "RROML_FindPatternA")]
+private static extern bool FindPatternNative(string idaPattern, bool textSectionOnly, out ulong address);
+
+public static bool FindPattern(string idaPattern, bool textSectionOnly, out ulong address)
 {
-    string Id { get; }
-    string Name { get; }
-    string Version { get; }
-    void OnLoad(IModContext context);
+    try { return FindPatternNative(idaPattern, textSectionOnly, out address); }
+    catch { address = 0; return false; }
 }
 ```
 
-`Id` should be short and stable, no spaces, other mods reference it as a dependency and it's what goes in `DisabledMods`. Don't change it later, you'll orphan anyone's saved config for your mod. `Name` is just for logs. `Version` is a free string, RROML doesn't parse it. `OnLoad` runs once, that's your entry point.
+TimeWarpMod declares its two exports plainer, `Winapi`/`ExactSpelling`, no wrapper. Both work. UEBridgeMod's version just holds up better once you're calling a dozen of these instead of two.
 
-## IModContext
+| Export | Does |
+|---|---|
+| `RROML_GetMainModuleInfo(out ulong baseAddress, out uint imageSize)` | base + size of the exe module |
+| `RROML_FindPatternA(string idaPattern, bool textSectionOnly, out ulong address)` | byte pattern scan, IDA-style, `?`/`??` wildcards, e.g. `"48 8D 05 ? ? ? ? C6 05"` |
+| `RROML_FindAsciiString` / `RROML_FindWideStringW` | substring search, ASCII or UTF-16 |
+| `RROML_FindAddressValueRefs(ulong target, ulong[] out, uint max)` | finds pointer slots holding a given address |
+| `RROML_FindRipRelativeCodeRefs` / `...InRange` | finds instructions referencing an address via RIP-relative operand |
+| `RROML_ResolveRipRelativeTarget` | turns instruction + displacement into the absolute address it points at |
+| `RROML_FindRipRelativeLeaXref` | first code ref only, shortcut over the above |
+| `RROML_FindLikelyFunctionStart` | walks backward from mid-function to guess where it actually starts |
+| `RROML_ReadQword` / `RROML_ReadMemory` | bounds-checked reads, bad address returns false instead of crashing |
+| `RROML_SetOverlayStatusW` / `RROML_SetOverlayPosition` | native side of the boot overlay, ignore this one |
+| `RROML_SetTimeScale` / `RROML_GetTimeScale` | what TimeWarpMod uses |
 
-```
-public interface IModContext
-{
-    string GameRootPath { get; }
-    string LoaderPath { get; }
-    string ModsPath { get; }
-    string UserGameConfigRootPath { get; }
-    IModLogger Logger { get; }
-    string GetConfigPath(string fileName);
-    string GetUserGameConfigPath(string fileName);
-}
-```
+Also, heads up: UEBridgeMod P/Invokes something called `RROML_FindAllAsciiStrings` that doesn't actually exist in the dll. Not in the .def, no implementation in the proxy source. Fails silently through the try/catch, just does nothing. Haven't fixed it yet.
 
-`GameRootPath`/`LoaderPath`/`ModsPath` are the folders you'd expect. The two you'll actually use:
+Bad addresses come back empty, not a crash. Doesn't mean the data you get back is meaningful though.
 
-- `GetConfigPath(fileName)` — path inside `RROML/Configs/<YourModId>/`, created automatically. Your mod's own settings/state go here, don't hand-roll a path
-- `GetUserGameConfigPath(fileName)` — path inside the game's own config folder (`Saved/Config/Windows` in AppData). Use for editing the game's actual settings
+## UEBridgeMod
 
-## IModLogger
+Standalone mod, install it and read its output, don't write against it directly.
 
-```
-public interface IModLogger
-{
-    void Info(string message);
-    void Warn(string message);
-    void Error(string message);
-    void Error(string message, Exception exception);
-}
-```
+On load it scans every pak/ini/exe/dll in the game folder for gameplay-looking strings, `/Game/` paths, `.uasset` refs, keywords like `Train`/`Traction`/`Sander`, `SM_`/`BP_` prefixes. Not disassembly, just string fishing.
 
-All logging from every mod plus the loader itself lands in one file, `RROML/Logs/rroml.log`. Not per-mod. Prefix your messages or you'll get lost in everyone else's lines. Timestamped and level-tagged automatically. Don't use `Console.WriteLine`, there's no console attached, it goes nowhere.
+Separately, and this is the part that actually matters, it pattern-scans the exe for two Unreal Engine globals, `FNamePool` and `GUObjectArray`. Find both and you can read live object state out of memory instead of static file contents. It also searches for a fixed list of known-relevant symbol names (`OnMainMenuOpened`, `slomo`, `CheatManager`, etc), and for each hit walks two hops: what code references the string directly, and separately whether there's a pointer variable holding the string's address, and what references that pointer. Hits get scored, `OnMainMenuOpened`/`OpenMainMenuAction` score highest, and the winner becomes `PrimaryHookHint` in the output.
 
-## mod.json
+Once `GUObjectArray` resolves, a second thread walks it live looking for object names matching a shorter list (`MainMenu`, `Train`, `FrameCar`...). First pass waits 15 seconds to let the game actually finish loading.
 
-Needs to sit next to your dll. Skip it and your mod loads anyway *if* it's the only dll in the folder, but no dependency resolution and nobody can disable it by name. Might make this a hard error eventually.
+Three files, all under `RROML/Configs/UEBridgeMod/`:
 
-```
-{
-  "Id": "TimeWarpMod",
-  "Name": "Time Warp Mod",
-  "EntryDll": "TimeWarpMod.dll",
-  "Version": "1.0.0",
-  "Dependencies": []
-}
-```
+- `uebridge-paks.json` — raw dump, everything it found, biggest and messiest
+- `uebridge-watchlist.json` — same strings sorted into buckets (RollingStock, Track, Industry, Physics, Save, Asset, plus a small Focus bucket for the highest-signal ones). Start here
+- `uebridge-state.json` — live, updates ~once a second. Whether the engine globals resolved, current `Status` (`TargetsMissing`/`TargetsDiscovered`/`HookCandidatesReady`/`EngineGlobalsDiscovered`), `PrimaryHookHint`, current menu, live object matches
 
-`EntryDll` can be omitted if there's only one dll in the folder anyway. `Dependencies` is other mods' `Id`s that need to load first, RROML sorts by it, but a missing dependency only logs a warning, doesn't stop your mod from loading, so check for what you need yourself too.
+Workflow: install it, let the game run a bit, grep the watchlist for whatever you're chasing, cross-check against the state file while the game's actually running to confirm it's live and not just a dead string in a pak somewhere.
 
-Folder with a mod.json is the normal way to ship. A loose dll in `Mods` with no manifest also works if you really don't care about any of the above.
+## Also
 
-## Loading order and disabling mods
-
-Dependency order, topological sort. Cycle in the dependency graph just gets a warning, not a hard failure.
-
-`DisabledMods` in `RROML.config.json` takes folder name, mod.json `Id`, or class `Id`/`Name`, all three work. If everything a mod depends on is disabled, it gets skipped too.
-
-## RROML.config.json
-
-Next to `RROML.Core.dll`. Written fresh with these defaults if missing:
-
-```
-{"Enabled":true,"VerboseLogging":true,"ShowOverlay":true,"OverlayPosition":"TopLeft","DisabledMods":[]}
-```
-
-`Enabled` is the master switch, `false` and nothing loads, RROML logs it's off and stops before scanning mods. Check this first if your mod "isn't loading." `VerboseLogging` does nothing currently, it's declared but nothing reads it. `ShowOverlay`/`OverlayPosition` control the little boot-status box in the corner. `DisabledMods` is covered above.
-
-## Talking to the game
-
-Most common thing a mod does: edit one of the game's ini files.
-
-```
-var settingsPath = context.GetUserGameConfigPath("GameUserSettings.ini");
-var text = File.ReadAllText(settingsPath);
-const string oldLine = "fBrightness=2.200000";
-const string newLine = "fBrightness=2.000000";
-if (text.Contains(oldLine))
-{
-    File.WriteAllText(settingsPath, text.Replace(oldLine, newLine));
-}
-```
-
-Check the old line exists before writing, don't assume. Game updates change defaults, and if `oldLine` doesn't match you just silently do nothing instead of writing garbage.
-
-Memory reads and time-scale stuff live on the [Advanced page](Making-Mods-Advanced).
-
-## Hotkeys
-
-No hotkey system built in, mods poll key state on their own background thread. TimeWarpMod's version:
-
-```
-using System.Runtime.InteropServices;
-using System.Threading;
-
-var thread = new Thread(delegate() { RunLoop(context); });
-thread.IsBackground = true;
-thread.Name = "YourModName";
-thread.Start();
-
-private static void RunLoop(IModContext context)
-{
-    var wasDown = false;
-    while (true)
-    {
-        try
-        {
-            var isDown = IsKeyDown(0x70); // F1
-            if (isDown && !wasDown)
-            {
-                // do the thing
-            }
-            wasDown = isDown;
-        }
-        catch (Exception exception)
-        {
-            context.Logger.Error("YourModName loop failed.", exception);
-        }
-
-        Thread.Sleep(50);
-    }
-}
-
-private static bool IsKeyDown(int virtualKey)
-{
-    return (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
-}
-
-[DllImport("user32.dll")]
-private static extern short GetAsyncKeyState(int virtualKey);
-```
-
-The `wasDown`/`isDown` check matters, without it your action fires every tick the key's held instead of once per press. Also check window focus before acting on a hotkey, or it'll fire while someone's alt-tabbed into Discord.
-
-# Compiling
-
-Plain .NET Framework class library. Build script uses csc.exe directly:
-
-```
-csc.exe /target:library /out:YourMod.dll /reference:RROML.Abstractions.dll YourMod.cs
-```
-
-`JavaScriptSerializer` for config needs `System.Web.Extensions.dll` too, this is the recommended way to do JSON since RROML itself uses it internally, so it's guaranteed available. .csproj + Visual Studio/Rider works exactly as well, csc.exe is just what the repo's build script happens to use.
-
-(Random find: `build-managed.bat` references ExampleMod, ModsMenuMod, MenuPauseMod, RealRailroading, and BackgroundAudioMod, none of which have public source. RealRailroading has a release zip but the README says it's broken and was never pushed. Don't go hunting for that code.)
-
-# Best Practices
-
-Log properly, not just "MOD NAME Failed":
-
-```
-catch (Exception exception)
-{
-    context.Logger.Error("MOD_NAME_HERE failed.", exception);
-}
-```
-
-Wrap loop iterations individually, one bad exception shouldn't kill the loop for the rest of the session:
-
-```
-while (true)
-{
-    try
-    {
-        // per-tick logic
-    }
-    catch (Exception exception)
-    {
-        context.Logger.Error("MOD_NAME_HERE loop failed.", exception);
-    }
-
-    Thread.Sleep(50);
-}
-```
-
-Use `context.GetConfigPath` for settings, write sane defaults on first run instead of crashing on a missing file.
-
-Other stuff:
-- Focus-check before acting on input
-- Name your background threads, `IsBackground = true`
-- Don't trust that a listed dependency actually loaded, check yourself
-- Give the game a few seconds after `OnLoad` before assuming anything's ready, mods boot alongside the game itself, not after it
+- Resolved addresses aren't stable across updates or even relaunches, don't cache them to disk and trust them forever
+- In-process means in-process, a crash here takes the game with it, no safety net
+- Check `uebridge-watchlist.json` before writing your own string scanner, it might already be in there
