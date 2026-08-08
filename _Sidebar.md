@@ -8,4 +8,4 @@
 ### Making Mods
 
 - [Basic Information](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Making-Mods)
-- [Advanced Information](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Making-Mods-Advanced)))
+- [Advanced Information](https://github.com/KerbalMissile/Railroads-Online-Modding-Wiki/wiki/Making-Mods-Advanced)
