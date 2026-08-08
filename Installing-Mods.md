@@ -18,7 +18,7 @@ This is how you install mods and the mod loader manually, step by step.
 
 This is how you can install the mod loader and mods automatically.
 
-1. Install [Moxi](https://github.com/KerbalMissile/Moxi) (a mod manager) via the latest release's installer (NOT SOURCE CODE)
+1. Install [Moxi](https://github.com/KerbalMissile/Moxi) (a mod manager) via the latest release's installer (The .exe and NOT THE SOURCE CODE)
 2. Launch Moxi
 3. Find Railroads Online either in Mod Database (top right) or scrolling down to the "Detected Supported Games" section, and clicking on Railroads Online
 4. Click install on any mod and it will prompt you to install the mod loader
