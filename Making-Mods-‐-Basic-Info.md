@@ -175,6 +175,8 @@ csc.exe /target:library /out:YourMod.dll /reference:RROML.Abstractions.dll YourM
 
 `JavaScriptSerializer` for config needs `System.Web.Extensions.dll` too, this is the recommended way to do JSON since RROML itself uses it internally, so it's guaranteed available. .csproj + Visual Studio/Rider works exactly as well, csc.exe is just what the repo's build script happens to use.
 
+(Random find: `build-managed.bat` references ExampleMod, ModsMenuMod, MenuPauseMod, RealRailroading, and BackgroundAudioMod, none of which have public source. RealRailroading has a release zip but the README says it's broken and was never pushed. Don't go hunting for that code.)
+
 # Best Practices
 
 Log properly, not just "MOD NAME Failed":
